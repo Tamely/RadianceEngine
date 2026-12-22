@@ -49,6 +49,14 @@ fi
 
 ./scripts/setup.sh
 
+# The macOS loader checks for layer manifests beside the executable.
+layers=vendor/vulkan-validationlayers/share/vulkan
+if [ "$config" = Debug ] && [ -d "$layers/explicit_layer.d" ] &&
+    [ ! -e bin/Debug/vulkan ] && [ ! -L bin/Debug/vulkan ]; then
+    mkdir -p bin/Debug
+    ln -s "../../$layers" bin/Debug/vulkan
+fi
+
 "$premake" gmake
 
 "$premake" --implicit-includes=Off \

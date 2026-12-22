@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
+#include <VkBootstrap.h>
 
 #include <source_location>
 #include <stdexcept>
@@ -27,7 +27,7 @@ namespace gfx::vk
 
         void initialize(GLFWwindow* window);
 
-        VkInstance instance{};
+        vkb::Instance instance{};
         VkSurfaceKHR surface{};
         VkPhysicalDevice gpu{};
         VkDevice handle{};
