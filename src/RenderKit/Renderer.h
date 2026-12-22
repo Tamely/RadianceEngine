@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 
 namespace gfx
 {
@@ -8,6 +9,9 @@ namespace gfx
 
     struct Frame
     {
+        // Physical drawable dimensions, independent of the host's logical units.
+        uint32_t width = 0;
+        uint32_t height = 0;
         std::array<float, 4> background{0.04f, 0.07f, 0.12f, 1.0f};
         std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
 

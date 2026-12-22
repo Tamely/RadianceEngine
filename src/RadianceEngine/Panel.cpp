@@ -9,7 +9,12 @@ void app::drawPanel(float* background, float* tint)
 
     if (ImGui::Begin("RadianceEngine"))
     {
-        ImGui::Text("%.1f fps", ImGui::GetIO().Framerate);
+        const auto& io = ImGui::GetIO();
+        ImGui::Text("%.1f FPS  %.2f ms", io.Framerate, io.DeltaTime * 1000.0f);
+        ImGui::Text("%.0f x %.0f px", io.DisplaySize.x * io.DisplayFramebufferScale.x,
+                    io.DisplaySize.y * io.DisplayFramebufferScale.y);
+        ImGui::SameLine();
+        ImGui::TextDisabled("  F1 to hide");
         ImGui::Separator();
 
         ImGui::ColorEdit3("Clear", background);

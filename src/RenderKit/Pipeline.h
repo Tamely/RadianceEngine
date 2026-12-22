@@ -1,38 +1,20 @@
 #pragma once
 
-#include <filesystem>
-#include <memory>
-#include <string_view>
-
-struct GLFWwindow;
-
 namespace gfx
 {
     struct Frame;
 
-    // One pipeline owns the window, device and shader program for one scene.
-    // Use it on the main thread. The factory builds only the selected backend.
+    // The backend owns the drawing resources for one presentation surface.
     class Pipeline
     {
     public:
-        static std::unique_ptr<Pipeline> build(std::string_view backend,
-                                               const char* title,
-                                               const std::filesystem::path& shaders,
-                                               std::string_view program);
-
-        virtual ~Pipeline();
+        virtual ~Pipeline() = default;
 
         Pipeline(const Pipeline&) = delete;
         Pipeline& operator=(const Pipeline&) = delete;
 
-        bool pollEvents() const;
-
     protected:
-        explicit Pipeline(const char* title, bool openGL = false);
-
-        GLFWwindow* window = nullptr;
-        int width = 0;
-        int height = 0;
+        Pipeline() = default;
 
     private:
         friend class Renderer;

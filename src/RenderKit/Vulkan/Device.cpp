@@ -1,50 +1,19 @@
 #include "Device.h"
 
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-
-#include <cstdio>
+#include <VkBootstrap.h>
 
 using namespace gfx::vk;
 
-void Device::initialize(GLFWwindow* window)
+void Device::initialize(const vkb::Instance& owner, VkSurfaceKHR target)
 {
-    // vk-bootstrap enables the portability extensions advertised by MoltenVK.
-    vkb::InstanceBuilder builder;
-    builder.set_app_name("RadianceEngine").require_api_version(1, 3);
-
-#ifdef DEBUG
-    auto system = vkb::SystemInfo::get_system_info();
-    if (!system)
-        throw std::runtime_error(system.error().message());
-
-    if (system.value().validation_layers_available)
-    {
-        // Include the layer's startup report without the loader's full search trace.
-        builder.enable_validation_layers()
-            .use_default_debug_messenger()
-            .set_debug_messenger_type(VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-                                      VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)
-            .add_debug_messenger_severity(VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT);
-    }
-    else
-    {
-        std::fputs("VK_LAYER_KHRONOS_validation unavailable. Running without validation.\n", stderr);
-    }
-#endif
-
-    auto app = builder.build();
-    if (!app)
-        throw std::runtime_error(app.error().message());
-
-    instance = app.value();
-    check(glfwCreateWindowSurface(instance, window, nullptr, &surface));
+    instance = owner.instance;
+    surface = target;
 
     VkPhysicalDeviceVulkan13Features features{};
     features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
     features.dynamicRendering = VK_TRUE;
 
-    auto adapter = vkb::PhysicalDeviceSelector(instance)
+    auto adapter = vkb::PhysicalDeviceSelector(owner)
                        .set_surface(surface)
                        .set_minimum_version(1, 3)
                        .set_required_features_13(features)
@@ -75,10 +44,4 @@ Device::~Device()
 {
     if (handle)
         vkDestroyDevice(handle, nullptr);
-
-    if (surface)
-        vkDestroySurfaceKHR(instance, surface, nullptr);
-
-    // Release the debug messenger before destroying its instance.
-    vkb::destroy_instance(instance);
 }

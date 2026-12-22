@@ -46,7 +46,6 @@ fetch() (
 )
 
 # Project dependencies
-need glfw
 need vulkan-headers vulkan-loader molten-vk glslang
 need qtbase
 fetch charles-lunarg/vk-bootstrap v1.4.321 4d4d03523822dd684239cce45a48a14f1c4f653c870e0982ebf09d9cea3299e4

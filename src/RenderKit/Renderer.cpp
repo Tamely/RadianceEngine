@@ -1,23 +1,11 @@
 #include "Renderer.h"
 #include "Pipeline.h"
 
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-
 #include <imgui.h>
 
 void gfx::Renderer::render(Pipeline& pipeline, Frame& frame)
 {
-    glfwGetFramebufferSize(pipeline.window, &pipeline.width, &pipeline.height);
-
-    // No drawable pixels while minimized. Wait until the window changes.
-    if (pipeline.width == 0 || pipeline.height == 0)
-    {
-        glfwWaitEventsTimeout(0.1);
-        return;
-    }
-
-    if (!pipeline.begin(frame))
+    if (!frame.width || !frame.height || !pipeline.begin(frame))
         return;
 
     // Gather input before drawing. The backend submits the UI over the scene.

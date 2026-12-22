@@ -1,20 +1,22 @@
 #include "Application.h"
 
-#include "Scene.h"
-#include "Desktop/Qt.h"
+#include "Desktop/MainWindow.h"
 #include "Support/Log.h"
 
-#include <string_view>
+#include <QApplication>
 
 int app::run(int argc, char** argv)
 {
     configureLog();
 
-    // The first argument selects a starter. Change the default here.
-    const std::string_view mode = argc > 1 ? argv[1] : "vulkan";
+    // QApplication must outlive the window and its embedded Vulkan viewport.
+    QApplication application(argc, argv);
+    MainWindow window;
 
-    if (mode == "qt")
-        return runQt(argc, argv);
+    QObject::connect(&application, &QApplication::aboutToQuit, [] {
+        spdlog::info("Closing RadianceEngine");
+    });
 
-    return runScene(mode, argv[0]);
+    window.show();
+    return application.exec();
 }

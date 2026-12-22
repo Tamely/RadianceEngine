@@ -1,12 +1,15 @@
 #pragma once
 
-#include <VkBootstrap.h>
+#include <vulkan/vulkan.h>
 
 #include <source_location>
 #include <stdexcept>
 #include <string>
 
-struct GLFWwindow;
+namespace vkb
+{
+    struct Instance;
+}
 
 namespace gfx::vk
 {
@@ -25,9 +28,10 @@ namespace gfx::vk
         Device(const Device&) = delete;
         Device& operator=(const Device&) = delete;
 
-        void initialize(GLFWwindow* window);
+        void initialize(const vkb::Instance& owner, VkSurfaceKHR target);
 
-        vkb::Instance instance{};
+        // Both handles are borrowed for the lifetime of this device.
+        VkInstance instance{};
         VkSurfaceKHR surface{};
         VkPhysicalDevice gpu{};
         VkDevice handle{};

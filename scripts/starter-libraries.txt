@@ -1,5 +1,4 @@
 bootstrap
-glfw
 glm
 imgui
 json

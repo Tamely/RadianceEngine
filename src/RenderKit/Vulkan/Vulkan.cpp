@@ -2,11 +2,10 @@
 #include "Program.h"
 #include "Swapchain.h"
 
-#include "Backends.h"
 #include "Renderer.h"
+#include "Vulkan.h"
 
 #include <imgui.h>
-#include <imgui_impl_glfw.h>
 #include <imgui_impl_vulkan.h>
 
 namespace gfx::vk
@@ -14,14 +13,13 @@ namespace gfx::vk
     class Vulkan final : public Pipeline
     {
     public:
-        Vulkan(const char* title, const std::filesystem::path& path)
-            : Pipeline(title), program(device), swapchain(device)
+        Vulkan(const vkb::Instance& instance, VkSurfaceKHR surface, const std::filesystem::path& path)
+            : program(device), swapchain(device)
         {
-            device.initialize(window);
+            device.initialize(instance, surface);
             program.build(path, Swapchain::format);
 
             ImGui::CreateContext();
-            ImGui_ImplGlfw_InitForVulkan(window, true);
         }
 
         ~Vulkan() override
@@ -31,7 +29,6 @@ namespace gfx::vk
             if (overlayReady)
                 ImGui_ImplVulkan_Shutdown();
 
-            ImGui_ImplGlfw_Shutdown();
             ImGui::DestroyContext();
         }
 
@@ -69,16 +66,18 @@ namespace gfx::vk
         bool begin(const Frame& frame) override
         {
             const auto size = swapchain.size;
-            if (size.width != uint32_t(width) || size.height != uint32_t(height))
+            if (size.width != frame.width || size.height != frame.height)
             {
-                if (overlayReady)
+                const auto images = swapchain.imageCount();
+                const auto minimum = swapchain.minimumImages;
+                swapchain.rebuild();
+
+                // ImGui can reuse its resources when only the drawable extent changed.
+                if (overlayReady && (images != swapchain.imageCount() || minimum != swapchain.minimumImages))
                 {
                     ImGui_ImplVulkan_Shutdown();
                     overlayReady = false;
                 }
-
-                // Only the presentation resources depend on the framebuffer size.
-                swapchain.rebuild();
             }
 
             if (!swapchain.begin(frame.background))
@@ -88,8 +87,6 @@ namespace gfx::vk
                 prepareOverlay();
 
             ImGui_ImplVulkan_NewFrame();
-            ImGui_ImplGlfw_NewFrame();
-
             return true;
         }
 
@@ -111,7 +108,9 @@ namespace gfx::vk
     };
 }
 
-std::unique_ptr<gfx::Pipeline> gfx::makeVulkan(const char* title, const std::filesystem::path& path)
+std::unique_ptr<gfx::Pipeline> gfx::VulkanInstance::createPipeline(VkSurfaceKHR surface,
+                                                                   const std::filesystem::path& shaders,
+                                                                   std::string_view program) const
 {
-    return std::make_unique<vk::Vulkan>(title, path);
+    return std::make_unique<vk::Vulkan>(instance, surface, shaders / "vulkan" / program);
 }
