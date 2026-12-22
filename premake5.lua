@@ -7,8 +7,7 @@ workspace "RadianceEngine"
     toolset "clang"
     warnings "Extra"
 
-    -- Every target can include public headers as <Project/Header.h>.
-    includedirs { "src" }
+    includedirs { "src", "src/RadianceEngine", "src/RenderKit" }
     targetdir "bin/%{cfg.buildcfg}"
     objdir "build/obj/%{cfg.buildcfg}/%{prj.name}"
 

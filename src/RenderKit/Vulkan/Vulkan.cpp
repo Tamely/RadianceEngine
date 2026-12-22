@@ -2,8 +2,8 @@
 #include "Program.h"
 #include "Swapchain.h"
 
-#include "../Backends.h"
-#include "../Renderer.h"
+#include "Backends.h"
+#include "Renderer.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
