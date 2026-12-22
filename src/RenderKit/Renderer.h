@@ -1,0 +1,23 @@
+#pragma once
+
+#include <array>
+
+namespace gfx
+{
+    class Pipeline;
+
+    struct Frame
+    {
+        std::array<float, 4> background{0.04f, 0.07f, 0.12f, 1.0f};
+        std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+
+        // The application supplies widgets. GPU code only sees the draw data.
+        void (*overlay)(float* background, float* tint) = nullptr;
+    };
+
+    class Renderer
+    {
+    public:
+        static void render(Pipeline& pipeline, Frame& frame);
+    };
+}

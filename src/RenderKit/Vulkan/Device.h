@@ -1,0 +1,38 @@
+#pragma once
+
+#include <vulkan/vulkan.h>
+
+#include <source_location>
+#include <stdexcept>
+#include <string>
+
+struct GLFWwindow;
+
+namespace gfx::vk
+{
+    inline void check(VkResult result, std::source_location where = std::source_location::current())
+    {
+        if (result < 0)
+            throw std::runtime_error("Vulkan error " + std::to_string(result) + " in " + where.function_name());
+    }
+
+    // Device resources outlive every shader, command buffer and swapchain.
+    struct Device
+    {
+        Device() = default;
+        ~Device();
+
+        Device(const Device&) = delete;
+        Device& operator=(const Device&) = delete;
+
+        void initialize(GLFWwindow* window);
+
+        VkInstance instance{};
+        VkSurfaceKHR surface{};
+        VkPhysicalDevice gpu{};
+        VkDevice handle{};
+
+        uint32_t family{};
+        VkQueue queue{};
+    };
+}

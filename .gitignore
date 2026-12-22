@@ -1,0 +1,8 @@
+/bin/
+/build/
+/tools/premake/
+/compile_commands.json
+/.cache/clangd/
+.DS_Store
+/vendor/
+/imgui.ini
