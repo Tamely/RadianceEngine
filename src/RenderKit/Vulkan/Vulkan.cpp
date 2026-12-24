@@ -1,6 +1,7 @@
 #include "Device.h"
 #include "Program.h"
 #include "Swapchain.h"
+#include "Vertex.h"
 
 #include "Renderer.h"
 #include "Vulkan.h"
@@ -14,7 +15,7 @@ namespace gfx::vk
     {
     public:
         Vulkan(const vkb::Instance& instance, VkSurfaceKHR surface, const std::filesystem::path& path)
-            : program(device), swapchain(device)
+            : program(device), swapchain(device), vertexBuffer(device)
         {
             device.initialize(instance, surface);
             program.build(path, Swapchain::format);
@@ -37,6 +38,7 @@ namespace gfx::vk
         Device device;
         Program program;
         Swapchain swapchain;
+        VertexBuffer vertexBuffer;
         bool overlayReady = false;
 
         void prepareOverlay()
@@ -83,6 +85,10 @@ namespace gfx::vk
             if (!swapchain.begin(frame.background))
                 return false;
 
+            // A recreated pipeline starts with an empty buffer even if the frame is clean.
+            if (frame.verticesDirty || vertexBuffer.count() != frame.vertices.size())
+                vertexBuffer.update(frame.vertices);
+
             if (!overlayReady)
                 prepareOverlay();
 
@@ -93,11 +99,14 @@ namespace gfx::vk
         void bind(const Frame& frame) override
         {
             program.bind(swapchain.commands, swapchain.size, frame.tint);
+            if (vertexBuffer.count())
+                vertexBuffer.bind(swapchain.commands);
         }
 
         void draw() override
         {
-            vkCmdDraw(swapchain.commands, 3, 1, 0, 0);
+            if (const auto count = vertexBuffer.count())
+                vkCmdDraw(swapchain.commands, count, 1, 0, 0);
         }
 
         void present() override

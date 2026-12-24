@@ -25,6 +25,12 @@ Viewport::Viewport()
     setSurfaceType(QSurface::VulkanSurface);
     setVulkanInstance(&qtInstance);
     frame.overlay = drawPanel;
+
+    frame.vertices = {
+        {{0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+        {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
+        {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
+    };
 }
 
 Viewport::~Viewport()
@@ -93,7 +99,7 @@ void Viewport::render()
             throw std::runtime_error("Qt could not create the Vulkan surface");
 
         const std::filesystem::path directory = QCoreApplication::applicationDirPath().toStdString();
-        pipeline = instance.createPipeline(surface, directory / "shaders", "triangle");
+        pipeline = instance.createPipeline(surface, directory / "shaders", "main");
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     }
 

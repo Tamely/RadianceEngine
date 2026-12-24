@@ -1,5 +1,6 @@
 #include "Program.h"
 #include "ShaderFile.h"
+#include "Vertex.h"
 
 using namespace gfx::vk;
 
@@ -72,9 +73,15 @@ void Program::build(const std::filesystem::path& path, VkFormat format)
 
     layout = createLayout(device.handle);
 
-    // The starter shader generates vertices from gl_VertexIndex.
+    const auto binding = VertexBuffer::binding();
+    const auto attributes = VertexBuffer::attributes();
+
     VkPipelineVertexInputStateCreateInfo input{};
     input.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    input.vertexBindingDescriptionCount = 1;
+    input.pVertexBindingDescriptions = &binding;
+    input.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributes.size());
+    input.pVertexAttributeDescriptions = attributes.data();
 
     VkPipelineInputAssemblyStateCreateInfo assembly{};
     assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;

@@ -8,6 +8,8 @@ void gfx::Renderer::render(Pipeline& pipeline, Frame& frame)
     if (!frame.width || !frame.height || !pipeline.begin(frame))
         return;
 
+    frame.verticesDirty = false;
+
     // Gather input before drawing. The backend submits the UI over the scene.
     ImGui::NewFrame();
     if (frame.overlay)

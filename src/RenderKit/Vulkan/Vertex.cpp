@@ -1,0 +1,44 @@
+#include "Vertex.h"
+
+#include <cstddef>
+#include <limits>
+#include <span>
+#include <stdexcept>
+#include <type_traits>
+
+using namespace gfx::vk;
+
+static_assert(std::is_standard_layout_v<gfx::VertexData>);
+static_assert(std::is_trivially_copyable_v<gfx::VertexData>);
+
+VkVertexInputBindingDescription VertexBuffer::binding()
+{
+    return {0, sizeof(VertexData), VK_VERTEX_INPUT_RATE_VERTEX};
+}
+
+std::array<VkVertexInputAttributeDescription, 2> VertexBuffer::attributes()
+{
+    // Both shader locations read from binding zero.
+    return {{
+        {0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(VertexData, pos)},
+        {1, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(VertexData, color)},
+    }};
+}
+
+void VertexBuffer::update(std::span<const VertexData> vertices)
+{
+    if (vertices.size() > std::numeric_limits<uint32_t>::max())
+        throw std::length_error("Too many vertices for a single Vulkan draw");
+
+    if (vertices.size_bytes() > capacityBytes())
+        allocate(vertices.size_bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+
+    upload(std::as_bytes(vertices));
+    vertexCount = static_cast<uint32_t>(vertices.size());
+}
+
+void VertexBuffer::bind(VkCommandBuffer commands) const
+{
+    const VkDeviceSize offset = 0;
+    vkCmdBindVertexBuffers(commands, 0, 1, &handle, &offset);
+}

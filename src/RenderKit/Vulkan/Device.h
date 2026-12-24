@@ -29,6 +29,7 @@ namespace gfx::vk
         Device& operator=(const Device&) = delete;
 
         void initialize(const vkb::Instance& owner, VkSurfaceKHR target);
+        uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const;
 
         // Both handles are borrowed for the lifetime of this device.
         VkInstance instance{};
@@ -38,5 +39,8 @@ namespace gfx::vk
 
         uint32_t family{};
         VkQueue queue{};
+
+    private:
+        VkPhysicalDeviceMemoryProperties memoryProperties{};
     };
 }

@@ -23,6 +23,7 @@ void Device::initialize(const vkb::Instance& owner, VkSurfaceKHR target)
         throw std::runtime_error(adapter.error().message());
 
     gpu = adapter.value().physical_device;
+    memoryProperties = adapter.value().memory_properties;
 
     auto logical = vkb::DeviceBuilder(adapter.value()).build();
     if (!logical)
@@ -38,6 +39,18 @@ void Device::initialize(const vkb::Instance& owner, VkSurfaceKHR target)
 
     family = graphics.value();
     vkGetDeviceQueue(handle, family, 0, &queue);
+}
+
+uint32_t Device::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const
+{
+    for (uint32_t i = 0; i < memoryProperties.memoryTypeCount; ++i)
+    {
+        const auto flags = memoryProperties.memoryTypes[i].propertyFlags;
+        if ((typeFilter & (1u << i)) && (flags & properties) == properties)
+            return i;
+    }
+
+    throw std::runtime_error("No compatible Vulkan memory type for the requested properties");
 }
 
 Device::~Device()
