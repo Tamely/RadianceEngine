@@ -86,8 +86,9 @@ namespace gfx::vk
                 return false;
 
             // A recreated pipeline starts with an empty buffer even if the frame is clean.
-            if (frame.verticesDirty || vertexBuffer.count() != frame.vertices.size())
-                vertexBuffer.update(frame.vertices);
+            const auto& vertices = frame.vertices();
+            if (frame.hasDirtyVertices() || vertexBuffer.count() != vertices.size())
+                vertexBuffer.update(vertices);
 
             if (!overlayReady)
                 prepareOverlay();
