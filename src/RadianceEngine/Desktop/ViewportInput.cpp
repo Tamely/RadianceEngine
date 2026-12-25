@@ -103,7 +103,7 @@ void app::Viewport::forwardInput(QEvent* event)
             if (key->key() == Qt::Key_F1)
             {
                 if (down && !key->isAutoRepeat())
-                    frame.overlay = frame.overlay ? nullptr : drawPanel;
+                    mFrame.mOverlay = mFrame.mOverlay ? nullptr : drawPanel;
                 break;
             }
 

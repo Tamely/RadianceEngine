@@ -7,7 +7,7 @@ namespace gfx
 {
     struct VertexData
     {
-        glm::vec2 pos;
-        glm::vec3 color;
+        glm::vec2 mPos;
+        glm::vec3 mColor;
     };
 }

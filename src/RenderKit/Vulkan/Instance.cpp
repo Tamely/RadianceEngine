@@ -33,11 +33,11 @@ gfx::VulkanInstance::VulkanInstance()
     if (!app)
         throw std::runtime_error(app.error().message());
 
-    instance = app.value();
+    mInstance = app.value();
 }
 
 gfx::VulkanInstance::~VulkanInstance()
 {
     // vk-bootstrap releases the debug messenger before destroying the instance.
-    vkb::destroy_instance(instance);
+    vkb::destroy_instance(mInstance);
 }

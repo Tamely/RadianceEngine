@@ -16,19 +16,19 @@ namespace gfx::vk
         Buffer(const Buffer&) = delete;
         Buffer& operator=(const Buffer&) = delete;
 
-        VkDeviceSize capacityBytes() const { return capacity; }
+        VkDeviceSize capacityBytes() const { return mCapacity; }
 
     protected:
-        explicit Buffer(const Device& device) : device(device) {}
+        explicit Buffer(const Device& device) : mDevice(device) {}
 
         void allocate(VkDeviceSize bytes, VkBufferUsageFlags usage);
         void upload(std::span<const std::byte> data);
 
-        VkBuffer handle{};
+        VkBuffer mHandle{};
 
     private:
-        const Device& device;
-        VkDeviceMemory memory{};
-        VkDeviceSize capacity = 0;
+        const Device& mDevice;
+        VkDeviceMemory mMemory{};
+        VkDeviceSize mCapacity = 0;
     };
 }

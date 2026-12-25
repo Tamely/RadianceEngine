@@ -11,39 +11,39 @@ namespace gfx::vk
     class Swapchain
     {
     public:
-        explicit Swapchain(const Device& device) : device(device) {}
+        explicit Swapchain(const Device& device) : mDevice(device) {}
         ~Swapchain();
 
         Swapchain(const Swapchain&) = delete;
         Swapchain& operator=(const Swapchain&) = delete;
 
-        static constexpr VkFormat format = VK_FORMAT_B8G8R8A8_UNORM;
-        VkExtent2D size{};
-        uint32_t minimumImages = 2;
+        static constexpr VkFormat sFormat = VK_FORMAT_B8G8R8A8_UNORM;
+        VkExtent2D mSize{};
+        uint32_t mMinimumImages = 2;
 
-        uint32_t imageCount() const { return targets.size(); }
+        uint32_t imageCount() const { return mTargets.size(); }
 
         void rebuild();
         bool begin(const std::array<float, 4>& background);
         void present();
 
-        VkCommandBuffer commands{};
+        VkCommandBuffer mCommands{};
 
     private:
         struct Target
         {
-            VkImage image{};
-            VkImageView view{};
-            VkSemaphore finished{};
+            VkImage mImage{};
+            VkImageView mView{};
+            VkSemaphore mFinished{};
         };
 
-        const Device& device;
-        VkSwapchainKHR chain{};
-        std::vector<Target> targets;
-        uint32_t index = 0;
+        const Device& mDevice;
+        VkSwapchainKHR mChain{};
+        std::vector<Target> mTargets;
+        uint32_t mIndex = 0;
 
-        VkCommandPool pool{};
-        VkSemaphore acquired{};
+        VkCommandPool mPool{};
+        VkSemaphore mAcquired{};
 
         void release();
         void createTargets();

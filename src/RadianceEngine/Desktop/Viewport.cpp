@@ -16,17 +16,17 @@ using namespace app;
 
 Viewport::Viewport()
 {
-    qtInstance.setVkInstance(instance.handle());
-    if (!qtInstance.create())
+    mQtInstance.setVkInstance(mInstance.handle());
+    if (!mQtInstance.create())
         throw std::runtime_error("Qt could not adopt the Vulkan instance (VkResult " +
-                                 std::to_string(qtInstance.errorCode()) + ")");
+                                 std::to_string(mQtInstance.errorCode()) + ")");
 
     // Embedding the window can create the native surface immediately.
     setSurfaceType(QSurface::VulkanSurface);
-    setVulkanInstance(&qtInstance);
-    frame.overlay = drawPanel;
+    setVulkanInstance(&mQtInstance);
+    mFrame.mOverlay = drawPanel;
 
-    frame.editVertices() = {
+    mFrame.mVertices.edit() = {
         {{0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
         {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
         {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
@@ -36,7 +36,7 @@ Viewport::Viewport()
 Viewport::~Viewport()
 {
     // Release the swapchain and native surface before the instance members go away.
-    pipeline.reset();
+    mPipeline.reset();
     destroy();
     setVulkanInstance(nullptr);
 }
@@ -46,7 +46,7 @@ void Viewport::exposeEvent(QExposeEvent*)
     if (isExposed())
         requestUpdate();
     else
-        frameTimer.invalidate();
+        mFrameTimer.invalidate();
 }
 
 void Viewport::resizeEvent(QResizeEvent*)
@@ -63,7 +63,7 @@ bool Viewport::event(QEvent* event)
         {
             const auto* surface = static_cast<QPlatformSurfaceEvent*>(event);
             if (surface->surfaceEventType() == QPlatformSurfaceEvent::SurfaceAboutToBeDestroyed)
-                pipeline.reset();
+                mPipeline.reset();
             break;
         }
         case QEvent::UpdateRequest:
@@ -79,7 +79,7 @@ bool Viewport::event(QEvent* event)
             }
             break;
         default:
-            if (pipeline)
+            if (mPipeline)
                 forwardInput(event);
             break;
     }
@@ -92,29 +92,29 @@ void Viewport::render()
     if (!isExposed() || size().isEmpty())
         return;
 
-    if (!pipeline)
+    if (!mPipeline)
     {
         const auto surface = QVulkanInstance::surfaceForWindow(this);
         if (!surface)
             throw std::runtime_error("Qt could not create the Vulkan surface");
 
         const std::filesystem::path directory = QCoreApplication::applicationDirPath().toStdString();
-        pipeline = instance.createPipeline(surface, directory / "shaders", "main");
+        mPipeline = mInstance.createPipeline(surface, directory / "shaders", "main");
         ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     }
 
     // ImGui and pointer events use logical coordinates. Vulkan uses drawable pixels.
     const auto scale = devicePixelRatio();
     const auto pixels = size() * scale;
-    frame.width = pixels.width();
-    frame.height = pixels.height();
+    mFrame.mWidth = pixels.width();
+    mFrame.mHeight = pixels.height();
 
     auto& io = ImGui::GetIO();
     io.DisplaySize = ImVec2(float(width()), float(height()));
     io.DisplayFramebufferScale = ImVec2(float(scale), float(scale));
-    io.DeltaTime = frameTimer.isValid() ? float(frameTimer.nsecsElapsed()) * 1e-9f : 1.0f / 60.0f;
-    frameTimer.start();
+    io.DeltaTime = mFrameTimer.isValid() ? float(mFrameTimer.nsecsElapsed()) * 1e-9f : 1.0f / 60.0f;
+    mFrameTimer.start();
 
-    gfx::Renderer::render(*pipeline, frame);
+    gfx::Renderer::render(*mPipeline, mFrame);
     requestUpdate();
 }

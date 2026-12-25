@@ -20,13 +20,13 @@ namespace gfx
         VulkanInstance(const VulkanInstance&) = delete;
         VulkanInstance& operator=(const VulkanInstance&) = delete;
 
-        VkInstance handle() const { return instance.instance; }
+        VkInstance handle() const { return mInstance.instance; }
 
         std::unique_ptr<Pipeline> createPipeline(VkSurfaceKHR surface,
                                                  const std::filesystem::path& shaders,
                                                  std::string_view program) const;
 
     private:
-        vkb::Instance instance{};
+        vkb::Instance mInstance{};
     };
 }

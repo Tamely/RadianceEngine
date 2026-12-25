@@ -10,7 +10,7 @@ namespace
     class Shader
     {
     public:
-        Shader(VkDevice device, const std::string& path) : device(device)
+        Shader(VkDevice device, const std::string& path) : mDevice(device)
         {
             const auto words = gfx::readShader<uint32_t>(path);
 
@@ -19,12 +19,12 @@ namespace
             info.codeSize = words.size() * sizeof(uint32_t);
             info.pCode = words.data();
 
-            check(vkCreateShaderModule(device, &info, nullptr, &module));
+            check(vkCreateShaderModule(device, &info, nullptr, &mModule));
         }
 
         ~Shader()
         {
-            vkDestroyShaderModule(device, module, nullptr);
+            vkDestroyShaderModule(mDevice, mModule, nullptr);
         }
 
         Shader(const Shader&) = delete;
@@ -35,14 +35,14 @@ namespace
             VkPipelineShaderStageCreateInfo info{};
             info.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
             info.stage = type;
-            info.module = module;
+            info.module = mModule;
             info.pName = "main";
             return info;
         }
 
     private:
-        VkDevice device;
-        VkShaderModule module{};
+        VkDevice mDevice;
+        VkShaderModule mModule{};
     };
 
     VkPipelineLayout createLayout(VkDevice device)
@@ -63,15 +63,15 @@ namespace
 
 void Program::build(const std::filesystem::path& path, VkFormat format)
 {
-    const Shader vertex(device.handle, path.string() + ".vert.spv");
-    const Shader fragment(device.handle, path.string() + ".frag.spv");
+    const Shader vertex(mDevice.mHandle, path.string() + ".vert.spv");
+    const Shader fragment(mDevice.mHandle, path.string() + ".frag.spv");
 
     const auto stages = std::array{
         vertex.stage(VK_SHADER_STAGE_VERTEX_BIT),
         fragment.stage(VK_SHADER_STAGE_FRAGMENT_BIT)
     };
 
-    layout = createLayout(device.handle);
+    mLayout = createLayout(mDevice.mHandle);
 
     const auto binding = VertexBuffer::binding();
     const auto attributes = VertexBuffer::attributes();
@@ -136,9 +136,9 @@ void Program::build(const std::filesystem::path& path, VkFormat format)
     info.pMultisampleState = &samples;
     info.pColorBlendState = &blend;
     info.pDynamicState = &dynamic;
-    info.layout = layout;
+    info.layout = mLayout;
 
-    check(vkCreateGraphicsPipelines(device.handle, {}, 1, &info, nullptr, &pipeline));
+    check(vkCreateGraphicsPipelines(mDevice.mHandle, {}, 1, &info, nullptr, &mPipeline));
 }
 
 void Program::bind(VkCommandBuffer cmd, VkExtent2D size, const std::array<float, 4>& tint) const
@@ -146,18 +146,18 @@ void Program::bind(VkCommandBuffer cmd, VkExtent2D size, const std::array<float,
     const VkViewport viewport{0, 0, float(size.width), float(size.height), 0, 1};
     const VkRect2D scissor{{0, 0}, size};
 
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, mPipeline);
     vkCmdSetViewport(cmd, 0, 1, &viewport);
     vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-    vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(tint), tint.data());
+    vkCmdPushConstants(cmd, mLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(tint), tint.data());
 }
 
 Program::~Program()
 {
-    if (pipeline)
-        vkDestroyPipeline(device.handle, pipeline, nullptr);
+    if (mPipeline)
+        vkDestroyPipeline(mDevice.mHandle, mPipeline, nullptr);
 
-    if (layout)
-        vkDestroyPipelineLayout(device.handle, layout, nullptr);
+    if (mLayout)
+        vkDestroyPipelineLayout(mDevice.mHandle, mLayout, nullptr);
 }

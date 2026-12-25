@@ -20,8 +20,8 @@ std::array<VkVertexInputAttributeDescription, 2> VertexBuffer::attributes()
 {
     // Both shader locations read from binding zero.
     return {{
-        {0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(VertexData, pos)},
-        {1, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(VertexData, color)},
+        {0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(VertexData, mPos)},
+        {1, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(VertexData, mColor)},
     }};
 }
 
@@ -34,11 +34,11 @@ void VertexBuffer::update(std::span<const VertexData> vertices)
         allocate(vertices.size_bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
 
     upload(std::as_bytes(vertices));
-    vertexCount = static_cast<uint32_t>(vertices.size());
+    mVertexCount = static_cast<uint32_t>(vertices.size());
 }
 
 void VertexBuffer::bind(VkCommandBuffer commands) const
 {
     const VkDeviceSize offset = 0;
-    vkCmdBindVertexBuffers(commands, 0, 1, &handle, &offset);
+    vkCmdBindVertexBuffers(commands, 0, 1, &mHandle, &offset);
 }

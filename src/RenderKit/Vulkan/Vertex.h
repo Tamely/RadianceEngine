@@ -18,9 +18,9 @@ namespace gfx::vk
 
         void update(std::span<const VertexData> vertices);
         void bind(VkCommandBuffer commands) const;
-        uint32_t count() const { return vertexCount; }
+        uint32_t count() const { return mVertexCount; }
 
     private:
-        uint32_t vertexCount = 0;
+        uint32_t mVertexCount = 0;
     };
 }

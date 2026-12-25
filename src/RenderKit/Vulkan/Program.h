@@ -10,7 +10,7 @@ namespace gfx::vk
     class Program
     {
     public:
-        explicit Program(const Device& device) : device(device) {}
+        explicit Program(const Device& device) : mDevice(device) {}
         ~Program();
 
         Program(const Program&) = delete;
@@ -20,8 +20,8 @@ namespace gfx::vk
         void bind(VkCommandBuffer cmd, VkExtent2D size, const std::array<float, 4>& tint) const;
 
     private:
-        const Device& device;
-        VkPipelineLayout layout{};
-        VkPipeline pipeline{};
+        const Device& mDevice;
+        VkPipelineLayout mLayout{};
+        VkPipeline mPipeline{};
     };
 }

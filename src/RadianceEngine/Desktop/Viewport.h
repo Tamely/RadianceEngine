@@ -26,10 +26,10 @@ namespace app
         void render();
 
         // The engine instance outlives both the Qt wrapper and the surface's pipeline.
-        gfx::VulkanInstance instance;
-        QVulkanInstance qtInstance;
-        std::unique_ptr<gfx::Pipeline> pipeline;
-        gfx::Frame frame;
-        QElapsedTimer frameTimer;
+        gfx::VulkanInstance mInstance;
+        QVulkanInstance mQtInstance;
+        std::unique_ptr<gfx::Pipeline> mPipeline;
+        gfx::Frame mFrame;
+        QElapsedTimer mFrameTimer;
     };
 }

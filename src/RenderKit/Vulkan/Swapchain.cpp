@@ -9,21 +9,21 @@ void Swapchain::rebuild()
     release();
 
     VkSurfaceCapabilitiesKHR caps{};
-    check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device.gpu, device.surface, &caps));
+    check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mDevice.mGpu, mDevice.mSurface, &caps));
 
-    size = caps.currentExtent;
-    minimumImages = std::max(2u, caps.minImageCount);
+    mSize = caps.currentExtent;
+    mMinimumImages = std::max(2u, caps.minImageCount);
 
-    if (!size.width || !size.height)
+    if (!mSize.width || !mSize.height)
         return;
 
     VkSwapchainCreateInfoKHR info{};
     info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-    info.surface = device.surface;
-    info.minImageCount = minimumImages;
-    info.imageFormat = format;
+    info.surface = mDevice.mSurface;
+    info.minImageCount = mMinimumImages;
+    info.imageFormat = sFormat;
     info.imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
-    info.imageExtent = size;
+    info.imageExtent = mSize;
     info.imageArrayLayers = 1;
     info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
     info.preTransform = caps.currentTransform;
@@ -31,7 +31,7 @@ void Swapchain::rebuild()
     info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
     info.clipped = VK_TRUE;
 
-    check(vkCreateSwapchainKHR(device.handle, &info, nullptr, &chain));
+    check(vkCreateSwapchainKHR(mDevice.mHandle, &info, nullptr, &mChain));
 
     createTargets();
     createCommands();
@@ -40,31 +40,31 @@ void Swapchain::rebuild()
 void Swapchain::createTargets()
 {
     uint32_t count = 0;
-    check(vkGetSwapchainImagesKHR(device.handle, chain, &count, nullptr));
+    check(vkGetSwapchainImagesKHR(mDevice.mHandle, mChain, &count, nullptr));
 
     std::vector<VkImage> images(count);
-    check(vkGetSwapchainImagesKHR(device.handle, chain, &count, images.data()));
-    targets.resize(count);
+    check(vkGetSwapchainImagesKHR(mDevice.mHandle, mChain, &count, images.data()));
+    mTargets.resize(count);
 
     VkSemaphoreCreateInfo semaphore{};
     semaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-    check(vkCreateSemaphore(device.handle, &semaphore, nullptr, &acquired));
+    check(vkCreateSemaphore(mDevice.mHandle, &semaphore, nullptr, &mAcquired));
 
     for (uint32_t i = 0; i < count; ++i)
     {
-        auto& target = targets[i];
-        target.image = images[i];
+        auto& target = mTargets[i];
+        target.mImage = images[i];
 
         VkImageViewCreateInfo view{};
         view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-        view.image = target.image;
+        view.image = target.mImage;
         view.viewType = VK_IMAGE_VIEW_TYPE_2D;
-        view.format = format;
+        view.format = sFormat;
         view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
 
         // Reuse the presentation semaphore only after this image is acquired again.
-        check(vkCreateImageView(device.handle, &view, nullptr, &target.view));
-        check(vkCreateSemaphore(device.handle, &semaphore, nullptr, &target.finished));
+        check(vkCreateImageView(mDevice.mHandle, &view, nullptr, &target.mView));
+        check(vkCreateSemaphore(mDevice.mHandle, &semaphore, nullptr, &target.mFinished));
     }
 }
 
@@ -72,39 +72,39 @@ void Swapchain::createCommands()
 {
     VkCommandPoolCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-    info.queueFamilyIndex = device.family;
-    check(vkCreateCommandPool(device.handle, &info, nullptr, &pool));
+    info.queueFamilyIndex = mDevice.mFamily;
+    check(vkCreateCommandPool(mDevice.mHandle, &info, nullptr, &mPool));
 
     VkCommandBufferAllocateInfo allocation{};
     allocation.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    allocation.commandPool = pool;
+    allocation.commandPool = mPool;
     allocation.commandBufferCount = 1;
 
-    check(vkAllocateCommandBuffers(device.handle, &allocation, &commands));
+    check(vkAllocateCommandBuffers(mDevice.mHandle, &allocation, &mCommands));
 }
 
 void Swapchain::release()
 {
-    if (!chain)
+    if (!mChain)
         return;
 
-    vkDeviceWaitIdle(device.handle);
+    vkDeviceWaitIdle(mDevice.mHandle);
 
-    for (const auto& target : targets)
+    for (const auto& target : mTargets)
     {
-        vkDestroyImageView(device.handle, target.view, nullptr);
-        vkDestroySemaphore(device.handle, target.finished, nullptr);
+        vkDestroyImageView(mDevice.mHandle, target.mView, nullptr);
+        vkDestroySemaphore(mDevice.mHandle, target.mFinished, nullptr);
     }
 
-    targets.clear();
+    mTargets.clear();
 
-    vkDestroyCommandPool(device.handle, pool, nullptr);
-    vkDestroySemaphore(device.handle, acquired, nullptr);
-    vkDestroySwapchainKHR(device.handle, chain, nullptr);
+    vkDestroyCommandPool(mDevice.mHandle, mPool, nullptr);
+    vkDestroySemaphore(mDevice.mHandle, mAcquired, nullptr);
+    vkDestroySwapchainKHR(mDevice.mHandle, mChain, nullptr);
 
-    pool = {};
-    acquired = {};
-    chain = {};
+    mPool = {};
+    mAcquired = {};
+    mChain = {};
 }
 
 Swapchain::~Swapchain()

@@ -14,11 +14,11 @@ app::Settings app::loadSettings(const std::filesystem::path& path)
     const auto json = nlohmann::json::parse(input);
 
     Settings settings;
-    settings.title = json.value("title", settings.title);
-    settings.width = json.value("width", settings.width);
-    settings.height = json.value("height", settings.height);
+    settings.mTitle = json.value("title", settings.mTitle);
+    settings.mWidth = json.value("width", settings.mWidth);
+    settings.mHeight = json.value("height", settings.mHeight);
 
-    if (settings.width <= 0 || settings.height <= 0)
+    if (settings.mWidth <= 0 || settings.mHeight <= 0)
         throw std::invalid_argument("Window dimensions must be positive");
 
     return settings;

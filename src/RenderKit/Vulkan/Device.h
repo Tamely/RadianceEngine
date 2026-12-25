@@ -32,15 +32,15 @@ namespace gfx::vk
         uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const;
 
         // Both handles are borrowed for the lifetime of this device.
-        VkInstance instance{};
-        VkSurfaceKHR surface{};
-        VkPhysicalDevice gpu{};
-        VkDevice handle{};
+        VkInstance mInstance{};
+        VkSurfaceKHR mSurface{};
+        VkPhysicalDevice mGpu{};
+        VkDevice mHandle{};
 
-        uint32_t family{};
-        VkQueue queue{};
+        uint32_t mFamily{};
+        VkQueue mQueue{};
 
     private:
-        VkPhysicalDeviceMemoryProperties memoryProperties{};
+        VkPhysicalDeviceMemoryProperties mMemoryProperties{};
     };
 }

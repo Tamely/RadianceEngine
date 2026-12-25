@@ -15,19 +15,19 @@ namespace gfx::vk
     {
     public:
         Vulkan(const vkb::Instance& instance, VkSurfaceKHR surface, const std::filesystem::path& path)
-            : program(device), swapchain(device), vertexBuffer(device)
+            : mProgram(mDevice), mSwapchain(mDevice), mVertexBuffer(mDevice)
         {
-            device.initialize(instance, surface);
-            program.build(path, Swapchain::format);
+            mDevice.initialize(instance, surface);
+            mProgram.build(path, Swapchain::sFormat);
 
             ImGui::CreateContext();
         }
 
         ~Vulkan() override
         {
-            vkDeviceWaitIdle(device.handle);
+            vkDeviceWaitIdle(mDevice.mHandle);
 
-            if (overlayReady)
+            if (mOverlayReady)
                 ImGui_ImplVulkan_Shutdown();
 
             ImGui::DestroyContext();
@@ -35,62 +35,63 @@ namespace gfx::vk
 
     private:
         // Members are destroyed in reverse order, with the device released last.
-        Device device;
-        Program program;
-        Swapchain swapchain;
-        VertexBuffer vertexBuffer;
-        bool overlayReady = false;
+        Device mDevice;
+        Program mProgram;
+        Swapchain mSwapchain;
+        VertexBuffer mVertexBuffer;
+        bool mOverlayReady = false;
 
         void prepareOverlay()
         {
             ImGui_ImplVulkan_InitInfo info{};
             info.ApiVersion = VK_API_VERSION_1_3;
-            info.Instance = device.instance;
-            info.PhysicalDevice = device.gpu;
-            info.Device = device.handle;
-            info.QueueFamily = device.family;
-            info.Queue = device.queue;
+            info.Instance = mDevice.mInstance;
+            info.PhysicalDevice = mDevice.mGpu;
+            info.Device = mDevice.mHandle;
+            info.QueueFamily = mDevice.mFamily;
+            info.Queue = mDevice.mQueue;
             info.DescriptorPoolSize = 64;
-            info.MinImageCount = swapchain.minimumImages;
-            info.ImageCount = swapchain.imageCount();
+            info.MinImageCount = mSwapchain.mMinimumImages;
+            info.ImageCount = mSwapchain.imageCount();
             info.UseDynamicRendering = true;
 
             auto& rendering = info.PipelineInfoMain.PipelineRenderingCreateInfo;
             rendering.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
             rendering.colorAttachmentCount = 1;
-            rendering.pColorAttachmentFormats = &Swapchain::format;
+            rendering.pColorAttachmentFormats = &Swapchain::sFormat;
 
-            overlayReady = ImGui_ImplVulkan_Init(&info);
-            if (!overlayReady)
+            mOverlayReady = ImGui_ImplVulkan_Init(&info);
+            if (!mOverlayReady)
                 throw std::runtime_error("ImGui could not initialize its Vulkan backend");
         }
 
         bool begin(const Frame& frame) override
         {
-            const auto size = swapchain.size;
-            if (size.width != frame.width || size.height != frame.height)
+            const auto size = mSwapchain.mSize;
+            if (size.width != frame.mWidth || size.height != frame.mHeight)
             {
-                const auto images = swapchain.imageCount();
-                const auto minimum = swapchain.minimumImages;
-                swapchain.rebuild();
+                const auto images = mSwapchain.imageCount();
+                const auto minimum = mSwapchain.mMinimumImages;
+                mSwapchain.rebuild();
 
                 // ImGui can reuse its resources when only the drawable extent changed.
-                if (overlayReady && (images != swapchain.imageCount() || minimum != swapchain.minimumImages))
+                if (mOverlayReady &&
+                    (images != mSwapchain.imageCount() || minimum != mSwapchain.mMinimumImages))
                 {
                     ImGui_ImplVulkan_Shutdown();
-                    overlayReady = false;
+                    mOverlayReady = false;
                 }
             }
 
-            if (!swapchain.begin(frame.background))
+            if (!mSwapchain.begin(frame.mBackground))
                 return false;
 
             // A recreated pipeline starts with an empty buffer even if the frame is clean.
-            const auto& vertices = frame.vertices();
-            if (frame.hasDirtyVertices() || vertexBuffer.count() != vertices.size())
-                vertexBuffer.update(vertices);
+            const auto& vertices = frame.mVertices.data();
+            if (frame.mVertices.isDirty() || mVertexBuffer.count() != vertices.size())
+                mVertexBuffer.update(vertices);
 
-            if (!overlayReady)
+            if (!mOverlayReady)
                 prepareOverlay();
 
             ImGui_ImplVulkan_NewFrame();
@@ -99,21 +100,21 @@ namespace gfx::vk
 
         void bind(const Frame& frame) override
         {
-            program.bind(swapchain.commands, swapchain.size, frame.tint);
-            if (vertexBuffer.count())
-                vertexBuffer.bind(swapchain.commands);
+            mProgram.bind(mSwapchain.mCommands, mSwapchain.mSize, frame.mTint);
+            if (mVertexBuffer.count())
+                mVertexBuffer.bind(mSwapchain.mCommands);
         }
 
         void draw() override
         {
-            if (const auto count = vertexBuffer.count())
-                vkCmdDraw(swapchain.commands, count, 1, 0, 0);
+            if (const auto count = mVertexBuffer.count())
+                vkCmdDraw(mSwapchain.mCommands, count, 1, 0, 0);
         }
 
         void present() override
         {
-            ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), swapchain.commands);
-            swapchain.present();
+            ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), mSwapchain.mCommands);
+            mSwapchain.present();
         }
     };
 }
@@ -122,5 +123,5 @@ std::unique_ptr<gfx::Pipeline> gfx::VulkanInstance::createPipeline(VkSurfaceKHR 
                                                                    const std::filesystem::path& shaders,
                                                                    std::string_view program) const
 {
-    return std::make_unique<vk::Vulkan>(instance, surface, shaders / "vulkan" / program);
+    return std::make_unique<vk::Vulkan>(mInstance, surface, shaders / "vulkan" / program);
 }
