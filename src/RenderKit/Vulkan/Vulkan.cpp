@@ -1,4 +1,5 @@
 #include "Device.h"
+#include "Index.h"
 #include "Program.h"
 #include "Swapchain.h"
 #include "Vertex.h"
@@ -15,7 +16,7 @@ namespace gfx::vk
     {
     public:
         Vulkan(const vkb::Instance& instance, VkSurfaceKHR surface, const std::filesystem::path& path)
-            : mProgram(mDevice), mSwapchain(mDevice), mVertexBuffer(mDevice)
+            : mProgram(mDevice), mSwapchain(mDevice), mVertexBuffer(mDevice), mIndexBuffer(mDevice)
         {
             mDevice.initialize(instance, surface);
             mProgram.build(path, Swapchain::sFormat);
@@ -39,6 +40,7 @@ namespace gfx::vk
         Program mProgram;
         Swapchain mSwapchain;
         VertexBuffer mVertexBuffer;
+        IndexBuffer mIndexBuffer;
         bool mOverlayReady = false;
 
         void prepareOverlay()
@@ -91,6 +93,10 @@ namespace gfx::vk
             if (frame.mVertices.isDirty() || mVertexBuffer.count() != vertices.size())
                 mVertexBuffer.update(vertices);
 
+            const auto& indices = frame.mIndices.data();
+            if (frame.mIndices.isDirty() || mIndexBuffer.count() != indices.size())
+                mIndexBuffer.update(indices);
+
             if (!mOverlayReady)
                 prepareOverlay();
 
@@ -103,12 +109,14 @@ namespace gfx::vk
             mProgram.bind(mSwapchain.mCommands, mSwapchain.mSize, frame.mTint);
             if (mVertexBuffer.count())
                 mVertexBuffer.bind(mSwapchain.mCommands);
+            if (mIndexBuffer.count())
+                mIndexBuffer.bind(mSwapchain.mCommands);
         }
 
         void draw() override
         {
-            if (const auto count = mVertexBuffer.count())
-                vkCmdDraw(mSwapchain.mCommands, count, 1, 0, 0);
+            if (mVertexBuffer.count() != 0 && mIndexBuffer.count() != 0)
+                vkCmdDrawIndexed(mSwapchain.mCommands, mIndexBuffer.count(), 1, 0, 0, 0);
         }
 
         void present() override

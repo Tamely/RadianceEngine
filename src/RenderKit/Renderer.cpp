@@ -9,6 +9,7 @@ void gfx::Renderer::render(Pipeline& pipeline, Frame& frame)
         return;
 
     frame.mVertices.markClean();
+    frame.mIndices.markClean();
 
     // Gather input before drawing. The backend submits the UI over the scene.
     ImGui::NewFrame();

@@ -27,10 +27,13 @@ Viewport::Viewport()
     mFrame.mOverlay = drawPanel;
 
     mFrame.mVertices.edit() = {
-        {{0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-        {{0.5f, 0.5f}, {0.0f, 1.0f, 0.0f}},
-        {{-0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
+        {{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+        {{0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
+        {{0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
+        {{-0.5f, 0.5f}, {1.0f, 1.0f, 1.0f}},
     };
+
+    mFrame.mIndices.edit() = {0, 1, 2, 2, 3, 0};
 }
 
 Viewport::~Viewport()

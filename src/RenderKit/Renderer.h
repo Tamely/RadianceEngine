@@ -20,6 +20,7 @@ namespace gfx
         std::array<float, 4> mTint{1.0f, 1.0f, 1.0f, 1.0f};
 
         Dirty<std::vector<VertexData>> mVertices;
+        Dirty<std::vector<uint16_t>> mIndices;
 
         // The application supplies widgets. GPU code only sees the draw data.
         void (*mOverlay)(float* background, float* tint) = nullptr;
