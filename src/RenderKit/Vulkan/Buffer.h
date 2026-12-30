@@ -21,8 +21,11 @@ namespace gfx::vk
     protected:
         explicit Buffer(const Device& device) : mDevice(device) {}
 
-        void allocate(VkDeviceSize bytes, VkBufferUsageFlags usage);
-        void upload(std::span<const std::byte> data);
+        void allocate(VkDeviceSize bytes, VkMemoryPropertyFlags properties, VkBufferUsageFlags usage);
+        void write(std::span<const std::byte> data);
+
+        // Grow the device-local destination as needed, then copy only the active bytes.
+        void copyFrom(const Buffer& source, VkDeviceSize bytes, VkBufferUsageFlagBits usage);
 
         VkBuffer mHandle{};
 

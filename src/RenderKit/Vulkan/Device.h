@@ -30,6 +30,7 @@ namespace gfx::vk
 
         void initialize(const vkb::Instance& owner, VkSurfaceKHR target);
         uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const;
+        void copyBuffer(VkBuffer source, VkBuffer destination, VkDeviceSize bytes) const;
 
         // Both handles are borrowed for the lifetime of this device.
         VkInstance mInstance{};
@@ -41,6 +42,10 @@ namespace gfx::vk
         VkQueue mQueue{};
 
     private:
+        void createTransferCommands();
+
         VkPhysicalDeviceMemoryProperties mMemoryProperties{};
+        VkCommandPool mTransferPool{};
+        VkCommandBuffer mTransferCommands{};
     };
 }

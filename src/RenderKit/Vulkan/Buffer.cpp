@@ -6,7 +6,7 @@
 
 using namespace gfx::vk;
 
-void Buffer::allocate(VkDeviceSize bytes, VkBufferUsageFlags usage)
+void Buffer::allocate(VkDeviceSize bytes, VkMemoryPropertyFlags properties, VkBufferUsageFlags usage)
 {
     if (!bytes)
         throw std::invalid_argument("Buffer size must be nonzero");
@@ -26,8 +26,6 @@ void Buffer::allocate(VkDeviceSize bytes, VkBufferUsageFlags usage)
     VkMemoryRequirements requirements{};
     vkGetBufferMemoryRequirements(mDevice.mHandle, next.mHandle, &requirements);
 
-    // Direct uploads need CPU-visible memory. Coherent writes need no explicit flush.
-    constexpr auto properties = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
     VkMemoryAllocateInfo allocation{};
     allocation.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
     allocation.allocationSize = requirements.size;
@@ -43,18 +41,32 @@ void Buffer::allocate(VkDeviceSize bytes, VkBufferUsageFlags usage)
     mCapacity = bytes;
 }
 
-void Buffer::upload(std::span<const std::byte> data)
+void Buffer::write(std::span<const std::byte> data)
 {
     if (data.empty())
         return;
 
     if (data.size_bytes() > mCapacity)
-        throw std::out_of_range("Upload exceeds the buffer's logical size");
+        throw std::out_of_range("Write exceeds the buffer's capacity");
 
     void* mapped = nullptr;
     check(vkMapMemory(mDevice.mHandle, mMemory, 0, data.size_bytes(), 0, &mapped));
     std::memcpy(mapped, data.data(), data.size_bytes());
     vkUnmapMemory(mDevice.mHandle, mMemory);
+}
+
+void Buffer::copyFrom(const Buffer& source, VkDeviceSize bytes, VkBufferUsageFlagBits usage)
+{
+    if (!bytes)
+        return;
+
+    if (bytes > source.mCapacity)
+        throw std::out_of_range("Copy exceeds the source buffer's capacity");
+
+    if (bytes > mCapacity)
+        allocate(bytes, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, VK_BUFFER_USAGE_TRANSFER_DST_BIT | usage);
+
+    mDevice.copyBuffer(source.mHandle, mHandle, bytes);
 }
 
 Buffer::~Buffer()

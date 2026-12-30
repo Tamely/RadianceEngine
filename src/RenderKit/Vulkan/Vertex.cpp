@@ -1,4 +1,5 @@
 #include "Vertex.h"
+#include "Staging.h"
 
 #include <cstddef>
 #include <limits>
@@ -25,15 +26,13 @@ std::array<VkVertexInputAttributeDescription, 2> VertexBuffer::attributes()
     }};
 }
 
-void VertexBuffer::update(std::span<const VertexData> vertices)
+void VertexBuffer::update(std::span<const VertexData> vertices, StagingBuffer& staging)
 {
     if (vertices.size() > std::numeric_limits<uint32_t>::max())
         throw std::length_error("Too many vertices for a single Vulkan draw");
 
-    if (vertices.size_bytes() > capacityBytes())
-        allocate(vertices.size_bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-
-    upload(std::as_bytes(vertices));
+    staging.update(std::as_bytes(vertices));
+    copyFrom(staging, vertices.size_bytes(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
     mVertexCount = static_cast<uint32_t>(vertices.size());
 }
 

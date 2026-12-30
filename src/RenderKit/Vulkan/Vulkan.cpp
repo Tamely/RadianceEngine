@@ -1,6 +1,7 @@
 #include "Device.h"
 #include "Index.h"
 #include "Program.h"
+#include "Staging.h"
 #include "Swapchain.h"
 #include "Vertex.h"
 
@@ -16,7 +17,8 @@ namespace gfx::vk
     {
     public:
         Vulkan(const vkb::Instance& instance, VkSurfaceKHR surface, const std::filesystem::path& path)
-            : mProgram(mDevice), mSwapchain(mDevice), mVertexBuffer(mDevice), mIndexBuffer(mDevice)
+            : mProgram(mDevice), mSwapchain(mDevice), mStagingBuffer(mDevice),
+              mVertexBuffer(mDevice), mIndexBuffer(mDevice)
         {
             mDevice.initialize(instance, surface);
             mProgram.build(path, Swapchain::sFormat);
@@ -39,6 +41,7 @@ namespace gfx::vk
         Device mDevice;
         Program mProgram;
         Swapchain mSwapchain;
+        StagingBuffer mStagingBuffer;
         VertexBuffer mVertexBuffer;
         IndexBuffer mIndexBuffer;
         bool mOverlayReady = false;
@@ -67,6 +70,18 @@ namespace gfx::vk
                 throw std::runtime_error("ImGui could not initialize its Vulkan backend");
         }
 
+        void updateGeometry(const Frame& frame)
+        {
+            // A new pipeline has empty buffers even if the frame is clean.
+            const auto& vertices = frame.mVertices.data();
+            if (frame.mVertices.isDirty() || mVertexBuffer.count() != vertices.size())
+                mVertexBuffer.update(vertices, mStagingBuffer);
+
+            const auto& indices = frame.mIndices.data();
+            if (frame.mIndices.isDirty() || mIndexBuffer.count() != indices.size())
+                mIndexBuffer.update(indices, mStagingBuffer);
+        }
+
         bool begin(const Frame& frame) override
         {
             const auto size = mSwapchain.mSize;
@@ -88,14 +103,7 @@ namespace gfx::vk
             if (!mSwapchain.begin(frame.mBackground))
                 return false;
 
-            // A recreated pipeline starts with an empty buffer even if the frame is clean.
-            const auto& vertices = frame.mVertices.data();
-            if (frame.mVertices.isDirty() || mVertexBuffer.count() != vertices.size())
-                mVertexBuffer.update(vertices);
-
-            const auto& indices = frame.mIndices.data();
-            if (frame.mIndices.isDirty() || mIndexBuffer.count() != indices.size())
-                mIndexBuffer.update(indices);
+            updateGeometry(frame);
 
             if (!mOverlayReady)
                 prepareOverlay();
