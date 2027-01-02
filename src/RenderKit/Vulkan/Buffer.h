@@ -22,6 +22,7 @@ namespace gfx::vk
         explicit Buffer(const Device& device) : mDevice(device) {}
 
         void allocate(VkDeviceSize bytes, VkMemoryPropertyFlags properties, VkBufferUsageFlags usage);
+        // Host-visible, coherent allocations stay mapped after their first write.
         void write(std::span<const std::byte> data);
 
         // Grow the device-local destination as needed, then copy only the active bytes.
@@ -32,6 +33,7 @@ namespace gfx::vk
     private:
         const Device& mDevice;
         VkDeviceMemory mMemory{};
+        void* mMappedMemory = nullptr;
         VkDeviceSize mCapacity = 0;
     };
 }

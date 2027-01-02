@@ -34,7 +34,6 @@ void Swapchain::rebuild()
     check(vkCreateSwapchainKHR(mDevice.mHandle, &info, nullptr, &mChain));
 
     createTargets();
-    createCommands();
 }
 
 void Swapchain::createTargets()
@@ -48,7 +47,6 @@ void Swapchain::createTargets()
 
     VkSemaphoreCreateInfo semaphore{};
     semaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-    check(vkCreateSemaphore(mDevice.mHandle, &semaphore, nullptr, &mAcquired));
 
     for (uint32_t i = 0; i < count; ++i)
     {
@@ -68,21 +66,6 @@ void Swapchain::createTargets()
     }
 }
 
-void Swapchain::createCommands()
-{
-    VkCommandPoolCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-    info.queueFamilyIndex = mDevice.mFamily;
-    check(vkCreateCommandPool(mDevice.mHandle, &info, nullptr, &mPool));
-
-    VkCommandBufferAllocateInfo allocation{};
-    allocation.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    allocation.commandPool = mPool;
-    allocation.commandBufferCount = 1;
-
-    check(vkAllocateCommandBuffers(mDevice.mHandle, &allocation, &mCommands));
-}
-
 void Swapchain::release()
 {
     if (!mChain)
@@ -98,12 +81,8 @@ void Swapchain::release()
 
     mTargets.clear();
 
-    vkDestroyCommandPool(mDevice.mHandle, mPool, nullptr);
-    vkDestroySemaphore(mDevice.mHandle, mAcquired, nullptr);
     vkDestroySwapchainKHR(mDevice.mHandle, mChain, nullptr);
 
-    mPool = {};
-    mAcquired = {};
     mChain = {};
 }
 

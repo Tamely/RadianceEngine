@@ -17,10 +17,15 @@ namespace gfx::vk
         Program& operator=(const Program&) = delete;
 
         void build(const std::filesystem::path& path, VkFormat format);
-        void bind(VkCommandBuffer cmd, VkExtent2D size, const std::array<float, 4>& tint) const;
+        VkDescriptorSetLayout descriptorSetLayout() const { return mDescriptorSetLayout; }
+        void bind(VkCommandBuffer cmd, VkExtent2D size, VkDescriptorSet descriptorSet,
+                  const std::array<float, 4>& tint) const;
 
     private:
+        void createLayout();
+
         const Device& mDevice;
+        VkDescriptorSetLayout mDescriptorSetLayout{};
         VkPipelineLayout mLayout{};
         VkPipeline mPipeline{};
     };

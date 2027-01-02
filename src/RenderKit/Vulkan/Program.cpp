@@ -1,5 +1,6 @@
 #include "Program.h"
 #include "ShaderFile.h"
+#include "Uniform.h"
 #include "Vertex.h"
 
 using namespace gfx::vk;
@@ -44,21 +45,28 @@ namespace
         VkDevice mDevice;
         VkShaderModule mModule{};
     };
+}
 
-    VkPipelineLayout createLayout(VkDevice device)
-    {
-        // The fragment shader reads a single vec4 from push constant offset zero.
-        const VkPushConstantRange tint{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float) * 4};
+void Program::createLayout()
+{
+    const auto binding = UniformBuffer::binding();
 
-        VkPipelineLayoutCreateInfo info{};
-        info.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        info.pushConstantRangeCount = 1;
-        info.pPushConstantRanges = &tint;
+    VkDescriptorSetLayoutCreateInfo descriptors{};
+    descriptors.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    descriptors.bindingCount = 1;
+    descriptors.pBindings = &binding;
+    check(vkCreateDescriptorSetLayout(mDevice.mHandle, &descriptors, nullptr, &mDescriptorSetLayout));
 
-        VkPipelineLayout layout{};
-        check(vkCreatePipelineLayout(device, &info, nullptr, &layout));
-        return layout;
-    }
+    // The vertex shader reads set zero. The fragment shader reads tint at offset zero.
+    const VkPushConstantRange tint{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float) * 4};
+
+    VkPipelineLayoutCreateInfo layout{};
+    layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    layout.setLayoutCount = 1;
+    layout.pSetLayouts = &mDescriptorSetLayout;
+    layout.pushConstantRangeCount = 1;
+    layout.pPushConstantRanges = &tint;
+    check(vkCreatePipelineLayout(mDevice.mHandle, &layout, nullptr, &mLayout));
 }
 
 void Program::build(const std::filesystem::path& path, VkFormat format)
@@ -71,7 +79,7 @@ void Program::build(const std::filesystem::path& path, VkFormat format)
         fragment.stage(VK_SHADER_STAGE_FRAGMENT_BIT)
     };
 
-    mLayout = createLayout(mDevice.mHandle);
+    createLayout();
 
     const auto binding = VertexBuffer::binding();
     const auto attributes = VertexBuffer::attributes();
@@ -141,7 +149,8 @@ void Program::build(const std::filesystem::path& path, VkFormat format)
     check(vkCreateGraphicsPipelines(mDevice.mHandle, {}, 1, &info, nullptr, &mPipeline));
 }
 
-void Program::bind(VkCommandBuffer cmd, VkExtent2D size, const std::array<float, 4>& tint) const
+void Program::bind(VkCommandBuffer cmd, VkExtent2D size, VkDescriptorSet descriptorSet,
+                   const std::array<float, 4>& tint) const
 {
     const VkViewport viewport{0, 0, float(size.width), float(size.height), 0, 1};
     const VkRect2D scissor{{0, 0}, size};
@@ -150,6 +159,8 @@ void Program::bind(VkCommandBuffer cmd, VkExtent2D size, const std::array<float,
     vkCmdSetViewport(cmd, 0, 1, &viewport);
     vkCmdSetScissor(cmd, 0, 1, &scissor);
 
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, mLayout, 0, 1,
+                            &descriptorSet, 0, nullptr);
     vkCmdPushConstants(cmd, mLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(tint), tint.data());
 }
 
@@ -160,4 +171,7 @@ Program::~Program()
 
     if (mLayout)
         vkDestroyPipelineLayout(mDevice.mHandle, mLayout, nullptr);
+
+    if (mDescriptorSetLayout)
+        vkDestroyDescriptorSetLayout(mDevice.mHandle, mDescriptorSetLayout, nullptr);
 }

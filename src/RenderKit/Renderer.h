@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Dirty.h"
+#include "UniformData.h"
 #include "VertexData.h"
 
 #include <array>
@@ -21,6 +22,7 @@ namespace gfx
 
         Dirty<std::vector<VertexData>> mVertices;
         Dirty<std::vector<uint16_t>> mIndices;
+        UniformData mUniforms;
 
         // The application supplies widgets. GPU code only sees the draw data.
         void (*mOverlay)(float* background, float* tint) = nullptr;

@@ -38,6 +38,7 @@ void Buffer::allocate(VkDeviceSize bytes, VkMemoryPropertyFlags properties, VkBu
 
     std::swap(mHandle, next.mHandle);
     std::swap(mMemory, next.mMemory);
+    std::swap(mMappedMemory, next.mMappedMemory);
     mCapacity = bytes;
 }
 
@@ -49,10 +50,14 @@ void Buffer::write(std::span<const std::byte> data)
     if (data.size_bytes() > mCapacity)
         throw std::out_of_range("Write exceeds the buffer's capacity");
 
-    void* mapped = nullptr;
-    check(vkMapMemory(mDevice.mHandle, mMemory, 0, data.size_bytes(), 0, &mapped));
-    std::memcpy(mapped, data.data(), data.size_bytes());
-    vkUnmapMemory(mDevice.mHandle, mMemory);
+    if (!mMappedMemory)
+    {
+        void* mapped = nullptr;
+        check(vkMapMemory(mDevice.mHandle, mMemory, 0, mCapacity, 0, &mapped));
+        mMappedMemory = mapped;
+    }
+
+    std::memcpy(mMappedMemory, data.data(), data.size_bytes());
 }
 
 void Buffer::copyFrom(const Buffer& source, VkDeviceSize bytes, VkBufferUsageFlagBits usage)
@@ -71,6 +76,8 @@ void Buffer::copyFrom(const Buffer& source, VkDeviceSize bytes, VkBufferUsageFla
 
 Buffer::~Buffer()
 {
+    if (mMappedMemory)
+        vkUnmapMemory(mDevice.mHandle, mMemory);
     if (mHandle)
         vkDestroyBuffer(mDevice.mHandle, mHandle, nullptr);
     if (mMemory)

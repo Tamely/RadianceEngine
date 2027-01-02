@@ -1,4 +1,5 @@
 #include "Device.h"
+#include "FrameSlot.h"
 #include "Index.h"
 #include "Program.h"
 #include "Staging.h"
@@ -11,6 +12,9 @@
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
 
+#include <array>
+#include <cstddef>
+
 namespace gfx::vk
 {
     class Vulkan final : public Pipeline
@@ -22,6 +26,8 @@ namespace gfx::vk
         {
             mDevice.initialize(instance, surface);
             mProgram.build(path, Swapchain::sFormat);
+            for (auto& slot : mFrames)
+                slot.initialize(mProgram.descriptorSetLayout());
 
             ImGui::CreateContext();
         }
@@ -44,6 +50,8 @@ namespace gfx::vk
         StagingBuffer mStagingBuffer;
         VertexBuffer mVertexBuffer;
         IndexBuffer mIndexBuffer;
+        std::array<FrameSlot, 2> mFrames{FrameSlot{mDevice}, FrameSlot{mDevice}};
+        std::size_t mCurrentFrame = 0;
         bool mOverlayReady = false;
 
         void prepareOverlay()
@@ -74,11 +82,17 @@ namespace gfx::vk
         {
             // A new pipeline has empty buffers even if the frame is clean.
             const auto& vertices = frame.mVertices.data();
-            if (frame.mVertices.isDirty() || mVertexBuffer.count() != vertices.size())
-                mVertexBuffer.update(vertices, mStagingBuffer);
-
             const auto& indices = frame.mIndices.data();
-            if (frame.mIndices.isDirty() || mIndexBuffer.count() != indices.size())
+            const bool updateVertices = frame.mVertices.isDirty() || mVertexBuffer.count() != vertices.size();
+            const bool updateIndices = frame.mIndices.isDirty() || mIndexBuffer.count() != indices.size();
+            if (!updateVertices && !updateIndices)
+                return;
+
+            // Both slots read the same geometry. Finish the other draw before replacing its buffers.
+            mFrames[(mCurrentFrame + 1) % mFrames.size()].wait();
+            if (updateVertices)
+                mVertexBuffer.update(vertices, mStagingBuffer);
+            if (updateIndices)
                 mIndexBuffer.update(indices, mStagingBuffer);
         }
 
@@ -100,10 +114,12 @@ namespace gfx::vk
                 }
             }
 
-            if (!mSwapchain.begin(frame.mBackground))
+            auto& slot = mFrames[mCurrentFrame];
+            if (!mSwapchain.begin(slot, frame.mBackground))
                 return false;
 
             updateGeometry(frame);
+            slot.update(frame.mUniforms);
 
             if (!mOverlayReady)
                 prepareOverlay();
@@ -114,23 +130,26 @@ namespace gfx::vk
 
         void bind(const Frame& frame) override
         {
-            mProgram.bind(mSwapchain.mCommands, mSwapchain.mSize, frame.mTint);
+            const auto& slot = mFrames[mCurrentFrame];
+            mProgram.bind(slot.commands(), mSwapchain.mSize, slot.descriptorSet(), frame.mTint);
             if (mVertexBuffer.count())
-                mVertexBuffer.bind(mSwapchain.mCommands);
+                mVertexBuffer.bind(slot.commands());
             if (mIndexBuffer.count())
-                mIndexBuffer.bind(mSwapchain.mCommands);
+                mIndexBuffer.bind(slot.commands());
         }
 
         void draw() override
         {
             if (mVertexBuffer.count() != 0 && mIndexBuffer.count() != 0)
-                vkCmdDrawIndexed(mSwapchain.mCommands, mIndexBuffer.count(), 1, 0, 0, 0);
+                vkCmdDrawIndexed(mFrames[mCurrentFrame].commands(), mIndexBuffer.count(), 1, 0, 0, 0);
         }
 
         void present() override
         {
-            ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), mSwapchain.mCommands);
-            mSwapchain.present();
+            const auto& slot = mFrames[mCurrentFrame];
+            ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), slot.commands());
+            mSwapchain.present(slot);
+            mCurrentFrame = (mCurrentFrame + 1) % mFrames.size();
         }
     };
 }

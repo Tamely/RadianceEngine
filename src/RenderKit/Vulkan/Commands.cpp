@@ -1,15 +1,16 @@
 #include "Swapchain.h"
+#include "FrameSlot.h"
 
 #include <algorithm>
 
 using namespace gfx::vk;
 
-void Swapchain::transition(bool toDisplay)
+void Swapchain::transition(VkCommandBuffer commands, bool toDisplay)
 {
     // Each frame clears the entire image. Previous pixels can be discarded.
     VkImageMemoryBarrier barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    barrier.image = mTargets[mIndex].mImage;
+    barrier.image = mTargets[mImageIndex].mImage;
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
@@ -31,33 +32,32 @@ void Swapchain::transition(bool toDisplay)
         barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     }
 
-    vkCmdPipelineBarrier(mCommands, color, destination, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+    vkCmdPipelineBarrier(commands, color, destination, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 }
 
-bool Swapchain::begin(const std::array<float, 4>& background)
+bool Swapchain::begin(const FrameSlot& slot, const std::array<float, 4>& background)
 {
     if (!mChain)
         return false;
 
-    const auto status = vkAcquireNextImageKHR(mDevice.mHandle, mChain, UINT64_MAX, mAcquired, {}, &mIndex);
+    slot.wait();
+    const auto status = vkAcquireNextImageKHR(mDevice.mHandle, mChain, UINT64_MAX,
+                                              slot.acquired(), {}, &mImageIndex);
     if (status == VK_ERROR_OUT_OF_DATE_KHR)
     {
         mSize = {};
         return false;
     }
     check(status);
+    mSuboptimal = status == VK_SUBOPTIMAL_KHR;
 
-    check(vkResetCommandPool(mDevice.mHandle, mPool, 0));
-
-    VkCommandBufferBeginInfo begin{};
-    begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    check(vkBeginCommandBuffer(mCommands, &begin));
-
-    transition(false);
+    slot.beginCommands();
+    const auto commands = slot.commands();
+    transition(commands, false);
 
     VkRenderingAttachmentInfo color{};
     color.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-    color.imageView = mTargets[mIndex].mView;
+    color.imageView = mTargets[mImageIndex].mView;
     color.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     color.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -71,29 +71,18 @@ bool Swapchain::begin(const std::array<float, 4>& background)
     pass.colorAttachmentCount = 1;
     pass.pColorAttachments = &color;
 
-    vkCmdBeginRendering(mCommands, &pass);
+    vkCmdBeginRendering(commands, &pass);
     return true;
 }
 
-void Swapchain::present()
+void Swapchain::present(const FrameSlot& slot)
 {
-    vkCmdEndRendering(mCommands);
-    transition(true);
-    check(vkEndCommandBuffer(mCommands));
+    vkCmdEndRendering(slot.commands());
+    transition(slot.commands(), true);
 
-    const VkPipelineStageFlags wait = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    const auto& target = mTargets[mIndex];
-
-    VkSubmitInfo submit{};
-    submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submit.waitSemaphoreCount = 1;
-    submit.pWaitSemaphores = &mAcquired;
-    submit.pWaitDstStageMask = &wait;
-    submit.commandBufferCount = 1;
-    submit.pCommandBuffers = &mCommands;
-    submit.signalSemaphoreCount = 1;
-    submit.pSignalSemaphores = &target.mFinished;
-    check(vkQueueSubmit(mDevice.mQueue, 1, &submit, {}));
+    // Presentation may still be waiting after a slot's submission fence signals.
+    const auto& target = mTargets[mImageIndex];
+    slot.submit(target.mFinished);
 
     VkPresentInfoKHR info{};
     info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -101,16 +90,13 @@ void Swapchain::present()
     info.pWaitSemaphores = &target.mFinished;
     info.swapchainCount = 1;
     info.pSwapchains = &mChain;
-    info.pImageIndices = &mIndex;
+    info.pImageIndices = &mImageIndex;
 
     const auto result = vkQueuePresentKHR(mDevice.mQueue, &info);
 
-    // One frame in flight keeps command reuse simple. Use per-frame fences
-    // and command pools when the CPU needs to prepare the next frame early.
-    check(vkQueueWaitIdle(mDevice.mQueue));
-
-    if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
-        mSize = {};
-    else
+    if (result != VK_ERROR_OUT_OF_DATE_KHR)
         check(result);
+
+    if (mSuboptimal || result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+        mSize = {};
 }

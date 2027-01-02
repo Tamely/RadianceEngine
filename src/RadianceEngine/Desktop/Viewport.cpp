@@ -4,6 +4,9 @@
 #include <QCoreApplication>
 #include <QPlatformSurfaceEvent>
 
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <glm/trigonometric.hpp>
 #include <imgui.h>
 #include <spdlog/spdlog.h>
 
@@ -34,6 +37,7 @@ Viewport::Viewport()
     };
 
     mFrame.mIndices.edit() = {0, 1, 2, 2, 3, 0};
+    mSceneTimer.start();
 }
 
 Viewport::~Viewport()
@@ -90,6 +94,20 @@ bool Viewport::event(QEvent* event)
     return QWindow::event(event);
 }
 
+void Viewport::updateUniforms()
+{
+    auto& uniforms = mFrame.mUniforms;
+    const float seconds = static_cast<float>(mSceneTimer.nsecsElapsed()) * 1e-9f;
+    const float aspect = static_cast<float>(mFrame.mWidth) / mFrame.mHeight;
+    const glm::vec3 up{0.0f, 0.0f, 1.0f};
+
+    uniforms.mModel = glm::rotate(glm::mat4{1.0f}, seconds * glm::radians(90.0f), up);
+    uniforms.mView = glm::lookAtRH(glm::vec3{2.0f}, glm::vec3{0.0f}, up);
+    uniforms.mProjection = glm::perspectiveRH_ZO(glm::radians(45.0f), aspect, 0.1f, 10.0f);
+    // The Vulkan viewport has a positive height, so screen Y increases downwards.
+    uniforms.mProjection[1][1] *= -1.0f;
+}
+
 void Viewport::render()
 {
     if (!isExposed() || size().isEmpty())
@@ -109,8 +127,12 @@ void Viewport::render()
     // ImGui and pointer events use logical coordinates. Vulkan uses drawable pixels.
     const auto scale = devicePixelRatio();
     const auto pixels = size() * scale;
+    if (pixels.isEmpty())
+        return;
+
     mFrame.mWidth = pixels.width();
     mFrame.mHeight = pixels.height();
+    updateUniforms();
 
     auto& io = ImGui::GetIO();
     io.DisplaySize = ImVec2(float(width()), float(height()));

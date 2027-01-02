@@ -7,6 +7,8 @@
 
 namespace gfx::vk
 {
+    class FrameSlot;
+
     // The swapchain owns everything whose lifetime depends on the drawable size.
     class Swapchain
     {
@@ -24,10 +26,8 @@ namespace gfx::vk
         uint32_t imageCount() const { return mTargets.size(); }
 
         void rebuild();
-        bool begin(const std::array<float, 4>& background);
-        void present();
-
-        VkCommandBuffer mCommands{};
+        bool begin(const FrameSlot& slot, const std::array<float, 4>& background);
+        void present(const FrameSlot& slot);
 
     private:
         struct Target
@@ -40,14 +40,11 @@ namespace gfx::vk
         const Device& mDevice;
         VkSwapchainKHR mChain{};
         std::vector<Target> mTargets;
-        uint32_t mIndex = 0;
-
-        VkCommandPool mPool{};
-        VkSemaphore mAcquired{};
+        uint32_t mImageIndex = 0;
+        bool mSuboptimal = false;
 
         void release();
         void createTargets();
-        void createCommands();
-        void transition(bool toDisplay);
+        void transition(VkCommandBuffer commands, bool toDisplay);
     };
 }

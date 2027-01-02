@@ -23,6 +23,7 @@ namespace app
         bool event(QEvent* event) override;
 
         void forwardInput(QEvent* event);
+        void updateUniforms();
         void render();
 
         // The engine instance outlives both the Qt wrapper and the surface's pipeline.
@@ -31,5 +32,6 @@ namespace app
         std::unique_ptr<gfx::Pipeline> mPipeline;
         gfx::Frame mFrame;
         QElapsedTimer mFrameTimer;
+        QElapsedTimer mSceneTimer;
     };
 }
